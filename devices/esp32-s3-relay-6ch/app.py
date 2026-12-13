@@ -176,10 +176,15 @@ def publish_state():
 
 def on_message(topic, msg):
 
-    log_state("MQTT CMD", msg.decode())
+    text = msg.decode()
+    log_state("MQTT CMD", text)
+
+    if ':' not in text:
+        log_state("MQTT", "Ignored non-command message")
+        return
 
     try:
-        parts = msg.decode().split(':')
+        parts = text.split(':')
         ch = int(parts[0]) - 1
         state = 1 if parts[1].lower() in ('on', '1') else 0
 
