@@ -1,0 +1,13 @@
+{
+  "wifi_ssid": "ionet_2.4GHz_EXT",
+  "wifi_password": "YourPassword",
+  "mqtt_broker": "mqtt.cosymate.net",
+  "mqtt_port": 8883,
+  "mqtt_user": "esp32",
+  "mqtt_pass": "YourPassword",
+  "client_id": "esp32relay01",
+  "topic_cmd": "home/relay01/cmd",
+  "topic_state": "home/relay01/state",
+  "use_tls": true,
+  "ota_url": "https://api.github.com/repos/narin057/cosymate-iot-firmware/releases/latest"
+}
