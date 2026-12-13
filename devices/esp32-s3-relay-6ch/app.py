@@ -165,7 +165,8 @@ def set_relay(ch, state):
 
 def publish_state():
     s = ','.join(str(r.value()) for r in relays)
-    client.publish(TOPIC_STATE, s)
+    
+    client.publish(TOPIC_STATE, s, retain=True)
     log_state("MQTT", "Relay State: " + s)
 
 
