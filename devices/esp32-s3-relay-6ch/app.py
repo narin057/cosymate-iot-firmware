@@ -4,6 +4,7 @@ import ssl
 import os
 import network
 import ntptime
+import machine
 
 from machine import Pin
 from umqtt.simple import MQTTClient
@@ -40,6 +41,43 @@ def log_state(state, message=""):
     print(line)
     if "ERROR" in state:
         _save_log(line)
+
+
+# ==========================================
+# BOOT BUTTON (GP0) - hold 3s to enter setup portal
+# ==========================================
+
+BOOT_BTN = Pin(0, Pin.IN, Pin.PULL_UP)
+
+
+def check_setup_button(hold_ms=3000):
+    if BOOT_BTN.value() != 0:
+        return
+
+    t0 = time.ticks_ms()
+
+    while BOOT_BTN.value() == 0:
+
+        if time.ticks_diff(time.ticks_ms(), t0) >= hold_ms:
+
+            log_state("SETUP", "BOOT held - entering setup mode")
+
+            try:
+                with open('setup.flag', 'w') as f:
+                    f.write('1')
+            except OSError:
+                pass
+
+            led.blink(led.PURPLE, count=3, interval=0.15)
+
+            # wait for release (max 5s) so GP0 is not held low during reset
+            t1 = time.ticks_ms()
+            while BOOT_BTN.value() == 0 and time.ticks_diff(time.ticks_ms(), t1) < 5000:
+                time.sleep_ms(50)
+
+            machine.reset()
+
+        time.sleep_ms(50)
 
 
 # ==========================================
@@ -95,6 +133,8 @@ def ensure_wifi():
         log_state("WIFI ERROR", str(e))
 
     for attempt in range(20):
+
+        check_setup_button()
 
         if wlan.isconnected():
             ip = wlan.ifconfig()[0]
@@ -165,7 +205,6 @@ def set_relay(ch, state):
 
 def publish_state():
     s = ','.join(str(r.value()) for r in relays)
-    
     client.publish(TOPIC_STATE, s, retain=True)
     log_state("MQTT", "Relay State: " + s)
 
@@ -236,6 +275,8 @@ def connect_mqtt():
     attempt = 0
 
     while True:
+
+        check_setup_button()
 
         log_state("MQTT", "Checking WiFi")
 
@@ -319,6 +360,8 @@ last_ping = time.ticks_ms()
 while True:
 
     try:
+
+        check_setup_button()
 
         # Monitor WiFi
         if not wlan.isconnected():
